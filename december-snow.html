@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>december snow</title>
+<meta name="claude:search" content="An animated ASCII 3D Christmas tree in falling snow. The tree grows, turns, gets a gold ribbon, ornaments, gifts and a star while Python code scrolls below. Tap to replay.">
+<style>
+:root{color-scheme:dark;--bg:#05070c}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;justify-content:center;align-items:center}
+canvas{width:100%;height:100%;object-fit:contain;cursor:pointer}
+</style></head><body>
+<canvas id="c" width="1440" height="2560" aria-label="ASCII Christmas tree animation, tap to replay"></canvas>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+g.scale(2,2);let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;
+const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const G=['#2f7a56','#43a06f','#5cc48a','#7fe0a4','#b4f5c8'],P=[];
+const add=(x,y,z,col,ch,k,at,spin=1)=>P.push({x,y,z,col,ch,k,at,spin});
+const pick=a=>a[R()*a.length|0];
+// foliage: y from 0 (base) to 1 (top)
+for(let i=0;i<15000;i++){const y=1-Math.sqrt(R()),a=R()*6.283,
+ tier=1-((y*13)%1)*.3,r=(1-y)*262*tier*(.6+.45*Math.sqrt(R()))+6;
+ add(Math.cos(a)*r,45+y*650+R()*10,Math.sin(a)*r,pick(G),pick('ses*o+=e'),'tree',y)}
+// gold ribbon
+for(let i=0;i<4200;i++){const u=i/4200,y=.06+u*.84,a=u*6.283*4.3,r=(1-y)*272+14;
+ add(Math.cos(a)*r,45+y*650+R()*15-u*8,Math.sin(a)*r,pick(['#e8c766','#c9a23f','#f6de8e']),pick('@0%O'),'rib',u)}
+function ball(cx,cy,cz,rad,cols,k,at,n){for(let i=0;i<n;i++){const v=R()*2-1,a=R()*6.283,q=Math.sqrt(1-v*v);
+ add(cx+Math.cos(a)*q*rad,cy+v*rad,cz+Math.sin(a)*q*rad,v>.3?cols[0]:cols[1],pick('@0O%'),k,at)}}
+const OC=[['#ff5468','#b8172f'],['#ff5468','#b8172f'],['#ffe07a','#c99a2b'],['#9fbcf5','#4d6db5']];
+for(let i=0;i<46;i++){const y=.08+(i/46)*.74+R()*.03,a=i*2.4,r=(1-y)*265+14;
+ ball(Math.cos(a)*r,45+y*650,Math.sin(a)*r,i%3?11:14,OC[i*7%11%4],'orn',R(),90)}
+// gifts
+[[0,235,44,'#b51f35','#e8c766'],[2.3,230,32,'#b9a27a','#e8c766'],[4.3,225,34,'#31599a','#d9e2f2']].forEach(([a,d,h,col,rb],n)=>{
+ for(let i=0;i<1300;i++){let p=[R()*2-1,R()*2-1,R()*2-1];p[R()*3|0]=R()<.5?-1:1;
+  const band=Math.abs(p[0])<.18||Math.abs(p[2])<.18;
+  add(Math.cos(a)*d+p[0]*h,h+8+p[1]*h,Math.sin(a)*d+p[2]*h,band?rb:col,pick('@0%Oe'),'orn',n*.3)}
+ ball(Math.cos(a)*d,h*2+18,Math.sin(a)*d,11,[rb,rb],'orn',n*.3,70)});
+// star
+for(let i=0;i<900;i++){const a=R()*6.283,m=((a/6.283*5)%1),r=(20+24*Math.abs(m*2-1))*Math.sqrt(R());
+ add(Math.sin(a)*r,722+Math.cos(a)*r,(R()-.5)*14,pick(['#fff3b8','#f2d265']),pick('@0%*'),'star',0)}
+// snowy ground
+for(let i=0;i<5200;i++){const a=R()*6.283,r=Math.sqrt(R())*430;
+ add(Math.cos(a)*r,Math.sin(r/38)*5-4,Math.sin(a)*r*.6,pick(['#56627a','#8590a8','#bcc4d6']),pick('=-+:~*'),'ground',0,0)}
+const snow=Array.from({length:420},()=>({x:R()*720,y:R()*850,v:14+R()*30,r:R(),p:R()*7}));
+
+const src=`# december snow
+import math
+
+def smooth(x):
+    x = min(1, max(0, x))
+    return x*x*(3 - 2*x)
+
+
+def grow_tree(t):
+    return smooth(t / 4)
+
+
+def turn_tree(t):
+    # Brake gently before the final snowfall.
+    speed = .34
+    coast = min(t, 14)
+    brake = min(3, max(0, t - 14))
+    return speed*(coast + brake - brake**2/6)
+
+
+def gold_ribbon(t):
+    return smooth((t - 4) / 7.4)
+
+
+def hang_ornaments(t):
+    return smooth((t - 7.5) / 6.5)
+
+
+def light_star(t):
+    return smooth((t - 14.1) / 2.4)`.split('\n');
+
+function code(t){g.fillStyle='#0a0f13';g.fillRect(0,946,720,334);
+ const scroll=smooth(t/17)*22;g.font='16px monospace';
+ g.save();g.beginPath();g.rect(0,950,720,330);g.clip();
+ src.forEach((l,i)=>{const y=980+(i-scroll)*25.6;if(y<940||y>1300)return;
+  g.fillStyle='#667080';g.fillText(String(i+1).padStart(2,'0'),34,y);
+  let x=80;(l.trim()[0]=='#'?[l]:l.split(/(\bdef\b|\breturn\b|\bimport\b|\d*\.?\d+|\w+(?=\())/)).forEach(w=>{
+   g.fillStyle=w[0]=='#'?'#7f8b99':/^(def|return|import)$/.test(w)?'#e6a1b8':/^\.?\d/.test(w)?'#e8c988':'#d5dde5';
+   g.fillText(w,x,y);x+=g.measureText(w).width})});
+ g.restore();
+ g.fillStyle='#04060a';g.fillRect(0,850,720,96);
+ g.fillStyle='#cfd6df';g.font='18px monospace';g.fillText('december snow',30,886);g.fillText('motion.py',30,932);
+ g.font='13px monospace';g.fillStyle='#8b94a2';g.fillText('ASCII  /  3D',586,884);
+ g.fillStyle='#2a323d';g.fillRect(26,902,668,2)}
+
+const W=120,H=107,cell=new Array(W*H),depth=new Float32Array(W*H);
+let start=performance.now();c.onclick=()=>start=performance.now();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){const t=still?19:Math.min((now-start)/1000,600);
+ const b=Math.min(3,Math.max(0,t-14)),ang=.34*(Math.min(t,14)+b-b*b/6),
+ co=Math.cos(ang),si=Math.sin(ang),grow=smooth(t/4),rib=smooth((t-4)/7.4),orn=smooth((t-7.5)/6.5),star=smooth((t-14.1)/2.4);
+ g.fillStyle='#05070c';g.fillRect(0,0,720,850);
+ const st=still?19:(now/1000);
+ g.fillStyle='#c9d2e3';g.font='10px monospace';
+ for(const f of snow){g.globalAlpha=.3+f.r*.7;
+  g.fillText(f.r>.9?'*':f.r>.6?'+':'·',(f.x+Math.sin(st+f.p)*12+720)%720,(f.y+st*f.v)%850)}
+ g.globalAlpha=1;depth.fill(-1e9);cell.fill(null);
+ for(const p of P){
+  if(p.k=='tree'&&p.at>grow*1.02)continue;
+  if(p.k=='rib'&&p.at>=rib)continue;
+  if(p.k=='orn'&&p.at>=orn)continue;
+  if(p.k=='star'&&star<=0)continue;
+  const m=p.k=='tree'?.4+.6*grow:p.k=='star'?star:1;
+  let x=p.spin?p.x*co-p.z*si:p.x,z=p.spin?p.x*si+p.z*co:p.z,y=p.y;
+  if(p.k=='tree'){x*=m;z*=m;y*=m}
+  if(p.k=='star'){x*=m;y=722+(y-722)*m;z+=30}
+  const f=1400/(1400-z),i=(360+x*f)/6|0,j=(765-y*f+z*.16)/8|0;
+  if(i<0||i>=W||j<0||j>=H)continue;
+  const n=j*W+i;if(z>depth[n]){depth[n]=z;cell[n]=p}}
+ if(star>0){const q=g.createRadialGradient(360,75,0,360,75,70);
+  q.addColorStop(0,`rgba(255,220,120,${.45*star})`);q.addColorStop(1,'transparent');
+  g.fillStyle=q;g.fillRect(290,5,140,140)}
+ g.font='bold 10px monospace';
+ for(let n=0;n<cell.length;n++){const p=cell[n];if(!p)continue;
+  g.globalAlpha=p.spin?Math.max(.75,Math.min(1,.95+depth[n]/600)):.8;
+  g.fillStyle=p.col;g.fillText(p.ch,n%W*6,(n/W|0)*8+8)}
+ g.globalAlpha=1;code(t);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>

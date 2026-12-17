@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>fireworks.py</title>
+<meta name="claude:search" content="An animated fireworks show over a lit bridge and water. A rocket rises, bursts into a gold chrysanthemum with colored hearts, small white blooms and a falling willow, while Python code types below. Tap to replay.">
+<style>
+:root{color-scheme:dark;--bg:#000}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:pointer}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" aria-label="Fireworks animation, tap to replay"></canvas>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');g.scale(2,2);
+let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,TAU=6.283;
+const clamp=x=>Math.min(1,Math.max(0,x));
+function dot(x,y,r,col,a){if(a<=0)return;g.globalAlpha=Math.min(1,a);g.fillStyle=col;g.fillRect(x-r/2,y-r/2,r,r)}
+function glow(x,y,r,rgb,a){if(a<=0)return;const q=g.createRadialGradient(x,y,0,x,y,r);
+ q.addColorStop(0,`rgba(${rgb},${a})`);q.addColorStop(1,`rgba(${rgb},0)`);g.globalAlpha=1;g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+const CX=270,CY=257,BREAK=3.5;
+// points spread over a ball, seen flat
+const ball=(n,fill)=>Array.from({length:n},()=>{const z=R()*2-1,a=R()*TAU,q=Math.sqrt(1-z*z),m=fill?Math.cbrt(R()):.88+R()*.12;
+ return{x:Math.cos(a)*q*m,y:Math.sin(a)*q*m,p:R()*TAU,r:R()}});
+const rays=ball(520),dust=ball(5000,true),glints=ball(520,true),willow=ball(330,true);
+const hearts=['255,70,170','90,240,200','180,130,255','255,60,80','255,200,40','140,220,255','80,150,255'].map((col,i)=>({col,x:Math.cos(i*2.4)*18*Math.sqrt(i+.5),y:Math.sin(i*2.4)*18*Math.sqrt(i+.5),pts:ball(70)}));
+function flare(x,y,r,a){dot(x,y,2.6,'#fffdf2',a);g.globalAlpha=Math.max(0,Math.min(1,a*.85));g.fillStyle='#fff1cc';g.fillRect(x-r,y-.5,r*2,1);g.fillRect(x-.5,y-r,1,r*2);glow(x,y,r*1.4,'255,235,190',.45*a)}
+const shells=ball(95,true).map(p=>({x:p.x*190,y:p.y*172,delay:.6+R()*4,life:1.1+R()*1.1,pts:ball(90,true)}));
+const stars=Array.from({length:260},()=>[R()*540,R()*460,R()]);
+const city=Array.from({length:2600},()=>[R()*540,482+Math.pow(R(),2)*62,R()]);
+
+function scene(t){g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='#010207';g.fillRect(0,0,540,960);
+ g.globalCompositeOperation='lighter';
+ for(const[x,y,r]of stars)dot(x,y,r>.95?2:1,'#8d9ab8',.2+r*.4+.15*Math.sin(t*2+r*40));
+ const age=t-BREAK,light=age<0?.15:clamp(1-(age-6)/6);
+ // bridge
+ for(let i=0;i<46;i++){const x=i*12+(i*7)%5,w=7+(i*11)%6,h=12+(i*29)%38;g.globalAlpha=.75;g.fillStyle='#141c30';g.fillRect(x,486-h,w,h);dot(x+w/2,486-h,w,'#5a6c96',.7);for(let y=4;y<h;y+=5)for(let k=2;k<w;k+=3)if((i*7+y*3+k)%5<3)dot(x+k,486-h+y,1.6,(i+y+k)%4?'#ffd58a':'#cfe0ff',.9)}
+ g.lineWidth=1;for(const px of[91,453]){g.globalAlpha=.85;g.strokeStyle='#92b2ea';g.beginPath();
+  for(let k=-9;k<=9;k++){g.moveTo(px,414);g.lineTo(px+k*11,486)}g.stroke();g.fillStyle='#dbe8ff';g.fillRect(px-2,412,4,76);dot(px,410,5,'#ff4050',1);glow(px,410,10,'255,60,70',.8)}
+ for(let x=0;x<540;x+=6)dot(x,486,2,'#bcd2ff',.7);
+ for(let i=0;i<90;i++){const x=(i*67)%540,h=4+(i*13)%30;for(let y=0;y<h;y+=4)dot(x,480-y,1.3,i%9?'#7889a8':'#ffc46b',.4)}
+ // water and reflection
+ for(const[x,y,r]of city){const near=Math.exp(-(((x-CX)/130)**2));
+  dot(x+Math.sin(t*2+y)*2,y,r>.9?2.5:1.4,near*light>.3?'#ffdc9a':r>.8?'#ffc46b':'#7f95c0',(.15+r*.3+near*light*.6)*(.75+.25*Math.sin(t*5+r*60)))}
+ if(age<0){const u=t/BREAK,y=470-(470-CY)*(1-(1-u)**2);
+  for(let i=0;i<45;i++)dot(CX+Math.sin(i*7+t*20)*i*.07,y+i*1.5,2.2-i*.04,i<8?'#fff6d8':'#d99b45',1-i/45);
+  glow(CX,y,12,'255,220,150',.8);return}
+ glow(CX,CY,260,'255,230,190',Math.max(0,.9-age*2.2));
+ const sp=a=>(1-Math.exp(-2.2*a)),drop=Math.max(0,age-3)**2*2.2;
+ // chrysanthemum
+ const fade=clamp(1-(age-2)/1.6);
+ if(fade>0){const rad=188*sp(age);glow(CX,CY,rad*1.15,'150,95,30',.28*fade);
+  for(const p of rays){const x=CX+p.x*rad,y=CY+p.y*rad+age*age*3;
+   for(let k=1;k<9;k++){const m=1-k*.065;dot(CX+p.x*rad*m,CY+p.y*rad*m+age*age*3,1.5,'#d9a758',fade*(1-k/10))}
+   dot(x,y,p.r>.9?4:2.6,'#fff4da',fade)}
+  for(const h of hearts)for(const p of h.pts){const q=sp(age);
+   dot(CX+(h.x+p.x*19)*q*1.2,CY+(h.y+p.y*19)*q*1.2+age*age*3,2.2,`rgb(${h.col})`,fade)}}
+ // gold cloud
+ const cloud=clamp((age-1.2)/1.2)*clamp(1-(age-6.5)/3);
+ if(cloud>0){glow(CX,CY+drop*.5,225,'165,105,30',.38*cloud);
+  for(const p of dust){const x=CX+p.x*200,y=CY+p.y*180+drop*(.5+p.r);
+   for(let k=0;k<4;k++)dot(x,y-k*2.4,1.5,p.r>.93?'#fffbea':p.r>.55?'#ffd98a':'#c58c3c',cloud*(1-k*.22)*(.65+.35*Math.sin(t*11+p.p)))}
+  for(const p of glints){const a=Math.sin(t*(5+p.r*7)+p.p*3);if(a>.45)flare(CX+p.x*195,CY+p.y*176+drop*(.5+p.r),2+p.r*p.r*6,cloud*(a-.45)*1.8)}}
+ // small white blooms
+ for(const h of shells){const d=age-h.delay;if(d<0||d>h.life)continue;
+  const q=34*(1-Math.exp(-4*d)),a=1-d/h.life,x=CX+h.x,y=CY+h.y+d*d*8;glow(x,y,34,'255,240,210',.7*a*a);flare(x,y,4+9*a*h.pts[0].r,a*a);
+  for(const p of h.pts){dot(x+p.x*q,y+p.y*q,1.8,'#fff3dc',a);dot(x+p.x*q*.75,y+p.y*q*.75,1.4,'#fff0cf',a*.85);dot(x+p.x*q*.5,y+p.y*q*.5,1.2,'#e8bd72',a*.7)}}
+ // willow
+ const w=clamp((age-4)/2)*clamp((14.5-age)/4);
+ if(w>0){const f=age-4;for(const p of willow){const x=CX+p.x*175,head=CY+p.y*120+f*9+p.r*f*6;if(head>478)continue;
+  const len=18+p.r*55;for(let k=0;k<16;k++){const u=k/16;dot(x-p.x*u*u*14,head-u*len,1.7,u<.2?'#fff0cc':u<.55?'#c99a55':'#7a3f22',w*(1-u))}
+  if(p.r>.55)dot(x,head+3,3,'#fff8e6',w*(.5+.5*Math.sin(t*11+p.p)))}}
+}
+const code=`from pathlib import Path
+import ctypes as ct
+import numpy as np
+
+FPS, LENGTH = 60, 18
+BREAK = 3.50
+CENTER = (540, 514)
+
+def fireworks(t):
+    sky = NightSky(t)
+    sky.city_lights()
+    if t < BREAK:
+        path = ascent(CENTER, BREAK)
+        heat = flame(t / BREAK)
+        sky.fuse(path, t, heat, "|!:.+'")
+    else:
+        age = t - BREAK
+        sky.flash(CENTER, age)
+        spread = age * (1 - .27*exp(-age))
+        sky.chrysanthemum(CENTER, spread)
+        for shell in satellites:
+            dt = age - shell.delay
+            if dt < shell.life:
+                sky.bloom(shell, dt)
+        fall = gravity(age, drag=0.29)
+        for branch in willow:
+            if age < branch.life:
+                sky.cascade(branch, age, fall)
+    sky.reflect(sin(2 * pi * t / 3))
+    return sky.expose()`;
+function editor(t){g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ const box=(y,h,col,r)=>{g.fillStyle=col;g.beginPath();g.roundRect(12,y,516,h,r);g.fill()};
+ g.fillStyle='#000';g.fillRect(0,548,540,412);box(560,366,'#17181c',14);box(560,42,'#27282c',[14,14,0,0]);
+ ['#ff5f57','#febc2e','#28c840'].forEach((col,i)=>{g.fillStyle=col;g.beginPath();g.arc(46+i*19,581,6,0,TAU);g.fill()});
+ g.font='13px monospace';g.fillStyle='#dde';g.textAlign='center';g.fillText('fireworks.py',270,586);g.textAlign='left';
+ const typed=code.slice(0,Math.floor(120+(code.length-120)*clamp(t/16.5))).split('\n');
+ const first=Math.max(0,typed.length-11);
+ typed.slice(first).forEach((l,i)=>{const y=628+i*22;g.fillStyle='#666b75';g.fillText(String(first+i+1).padStart(2),36,y);
+  let x=64;for(const w of l.split(/(\b(?:from|import|def|if|else|for|in|return|as)\b|"[^"]*"|\d*\.?\d+|\w+(?=\())/)){if(!w)continue;
+   g.fillStyle=/^(from|import|def|if|else|for|in|return|as)$/.test(w)?'#ff7ab2':w[0]=='"'?'#9ddb9d':/^\.?\d/.test(w)?'#e8b77d':/^\w+$/.test(w)&&l.includes(w+'(')?'#8fb4ff':'#e4e6eb';
+   g.fillText(w,x,y);x+=g.measureText(w).width}
+  if(first+i==typed.length-1&&t%1<.6){g.fillStyle='#fff';g.fillRect(x+1,y-12,2,15)}})}
+let start=performance.now();c.onclick=()=>start=performance.now();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function frame(now){let t=((now||start)-start)/1000%19;if(still)t=5;t=Math.max(0,t);scene(t);editor(t);requestAnimationFrame(frame)})();
+</script></body></html>
